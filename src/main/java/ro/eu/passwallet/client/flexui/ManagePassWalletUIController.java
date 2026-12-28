@@ -44,18 +44,27 @@ public class ManagePassWalletUIController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        PassWalletApplicationContext.getInstance().clearCurrentUserAccountAttribute();
         String password = PassWalletApplicationContext.getInstance().getProperty("password");
         String walletXMLFilePath = PassWalletApplicationContext.getInstance().getProperty("wallet_file");
         logger.info("walletXMLFilePath " + walletXMLFilePath);
         passWalletFile.setText(passWalletFile.getText() + " " + walletXMLFilePath);
 
         userAccountService = new UserAccountService(new UserAccountXMLDAO(new XMLFileService<>(password, walletXMLFilePath, UserAccount.class), LoggerService.getInstance()));
-        final ObservableList<UserAccount> data =
-                FXCollections.observableArrayList(userAccountService.search(""));
+        final ObservableList<UserAccount> data = FXCollections.observableArrayList();
+        try {
+            data.addAll(userAccountService.search(""));
+        } catch (RuntimeException e) {
+            logger.severe("Failed to load wallet accounts: " + e.getMessage());
+            uiControllerHelper.showError("Open Wallet Failed", "Could not read accounts from the wallet file. Check the password and file integrity.");
+        }
         ObservableList<TableColumn> columns = usersAccounts.getColumns();
         usersAccounts.setEditable(false);
 
         columns.forEach(c -> {
+            if (c.getId() == null) {
+                return;
+            }
             switch (c.getId()) {
                 case "id" -> c.setCellValueFactory(new PropertyValueFactory<UserAccount, String>("id"));
                 case "nickName" -> c.setCellValueFactory(new PropertyValueFactory<UserAccount, String>("nickName"));
@@ -115,10 +124,7 @@ public class ManagePassWalletUIController implements Initializable {
 
     @FXML
     public void onClearClipBoard() {
-        final Clipboard clipboard = Clipboard.getSystemClipboard();
-        final ClipboardContent content = new ClipboardContent();
-        content.putString(" ");
-        clipboard.setContent(content);
+        Clipboard.getSystemClipboard().clear();
     }
 
     public void onCopyKey() {
@@ -158,15 +164,21 @@ public class ManagePassWalletUIController implements Initializable {
         alert.setContentText("Are you sure you want to delete selected user?");
 
         Optional<ButtonType> option = alert.showAndWait();
-        if (ButtonType.OK.equals(option.get())) {
-            usersAccounts.getItems().remove(selectedRow);
-            FileUtils.backup(PassWalletApplicationContext.getInstance().getProperty("wallet_file"));
-            userAccountService.delete(selectedRow.getId());
+        if (option.filter(ButtonType.OK::equals).isPresent()) {
+            try {
+                FileUtils.backup(PassWalletApplicationContext.getInstance().getProperty("wallet_file"));
+                userAccountService.delete(selectedRow.getId());
+                usersAccounts.getItems().remove(selectedRow);
+            } catch (RuntimeException e) {
+                logger.severe("Failed to delete account: " + e.getMessage());
+                uiControllerHelper.showError("Delete Failed", "Could not delete the selected account from the wallet file.");
+            }
         }
     }
 
     @FXML
     public void onAdd() {
+        PassWalletApplicationContext.getInstance().clearCurrentUserAccountAttribute();
         uiControllerHelper.launchAddUserAccountToWalletUIController(ap);
     }
 

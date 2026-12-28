@@ -61,6 +61,13 @@ public final class PassWalletApplicationContext {
 
     public String getCurrentUserAccountSourceAttribute() {
         Map<String, Object> currentUserAccountValue = (Map<String, Object>) getAttribute(UIControllerHelper.CURRENT_USER_ACCOUNT);
+        if (currentUserAccountValue == null) {
+            return null;
+        }
         return (String) currentUserAccountValue.get("source");
+    }
+
+    public void clearCurrentUserAccountAttribute() {
+        setAttribute(UIControllerHelper.CURRENT_USER_ACCOUNT, null);
     }
 }

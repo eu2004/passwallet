@@ -54,28 +54,35 @@ public class AddUserAccountUIController implements Initializable {
 
     @FXML
     private void onCreate(ActionEvent event) {
-        if (password.getText().trim().length() == 0 || name.getText().trim().length() == 0) {
-            logger.info("password " + password.getText() + "; name " + name.getText());
+        if (password.getText().trim().isEmpty() || name.getText().trim().isEmpty()) {
+            logger.info("Validation failed on create: name or password is empty");
+            uiControllerHelper.showWarning("Validation Error", "Both Name and Password are required.");
             return;
         }
 
         UserAccount userAccount = getCurrentUserAccount();
 
-        String password = PassWalletApplicationContext.getInstance().getProperty("password");
+        String walletPassword = PassWalletApplicationContext.getInstance().getProperty("password");
         String walletXMLFilePath = PassWalletApplicationContext.getInstance().getProperty("wallet_file");
-        UserAccountService userAccountService = new UserAccountService(new UserAccountXMLDAO(new XMLFileService<>(password,
+        UserAccountService userAccountService = new UserAccountService(new UserAccountXMLDAO(new XMLFileService<>(walletPassword,
                 walletXMLFilePath, UserAccount.class), LoggerService.getInstance()));
 
-        FileUtils.backup(walletXMLFilePath);
-        userAccountService.createUser(userAccount);
+        try {
+            FileUtils.backup(walletXMLFilePath);
+            userAccountService.createUser(userAccount);
+        } catch (RuntimeException e) {
+            logger.severe("Failed to create account: " + e.getMessage());
+            uiControllerHelper.showError("Save Failed", "Could not save the new account to the wallet file.");
+            return;
+        }
 
+        PassWalletApplicationContext.getInstance().clearCurrentUserAccountAttribute();
         uiControllerHelper.launchManageWalletUIController(ap);
     }
 
-
-
     @FXML
     private void onCancel(ActionEvent event) {
+        PassWalletApplicationContext.getInstance().clearCurrentUserAccountAttribute();
         uiControllerHelper.launchManageWalletUIController(ap);
     }
 
