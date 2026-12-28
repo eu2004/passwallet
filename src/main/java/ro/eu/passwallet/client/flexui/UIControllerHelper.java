@@ -3,6 +3,7 @@ package ro.eu.passwallet.client.flexui;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import ro.eu.passwallet.client.ClientUIException;
@@ -12,7 +13,7 @@ import java.util.prefs.Preferences;
 
 public class UIControllerHelper {
 
-    public static final String CURRENT_USER_ACCOUNT = "";
+    public static final String CURRENT_USER_ACCOUNT = "current_user_account";
     private final Preferences preferences = Preferences.userRoot().node("passwallet");
 
     public void launchManageWalletUIController(Pane anchorPane) {
@@ -69,5 +70,21 @@ public class UIControllerHelper {
 
     public String getPreference(String key, String defaultValue) {
         return preferences.get(key, defaultValue);
+    }
+
+    public void showWarning(String title, String message) {
+        showAlert(Alert.AlertType.WARNING, title, message);
+    }
+
+    public void showError(String title, String message) {
+        showAlert(Alert.AlertType.ERROR, title, message);
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }

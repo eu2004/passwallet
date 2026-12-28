@@ -42,36 +42,55 @@ public class EditUserAccountUIController implements Initializable {
 
     @FXML
     private void onSave(ActionEvent event) {
-        if (password.getText().trim().length() == 0 || name.getText().trim().length() == 0) {
-            logger.info("invalid password " + password.getText() + "or invalid name " + name.getText());
+        if (password.getText().trim().isEmpty() || name.getText().trim().isEmpty()) {
+            logger.info("Validation failed on edit: name or password is empty");
+            uiControllerHelper.showWarning("Validation Error", "Both Name and Password are required.");
             return;
         }
 
         UserAccount selectedUserAccount = PassWalletApplicationContext.getInstance().getCurrentUserAccountAttribute();
+        if (selectedUserAccount == null) {
+            uiControllerHelper.showError("Edit Failed", "No account is currently selected for editing.");
+            uiControllerHelper.launchManageWalletUIController(ap);
+            return;
+        }
+
         selectedUserAccount.setDescription(description.getText());
         selectedUserAccount.setPassword(password.getText());
         selectedUserAccount.setNickName(nickName.getText());
         selectedUserAccount.setSiteURL(site.getText());
         selectedUserAccount.setName(name.getText());
 
-        String password = PassWalletApplicationContext.getInstance().getProperty("password");
+        String walletPassword = PassWalletApplicationContext.getInstance().getProperty("password");
         String walletXMLFilePath = PassWalletApplicationContext.getInstance().getProperty("wallet_file");
-        UserAccountService userAccountService = new UserAccountService(new UserAccountXMLDAO(new XMLFileService<>(password, walletXMLFilePath, UserAccount.class), LoggerService.getInstance()));
+        UserAccountService userAccountService = new UserAccountService(new UserAccountXMLDAO(new XMLFileService<>(walletPassword, walletXMLFilePath, UserAccount.class), LoggerService.getInstance()));
 
-        FileUtils.backup(walletXMLFilePath);
-        userAccountService.update(selectedUserAccount);
+        try {
+            FileUtils.backup(walletXMLFilePath);
+            userAccountService.update(selectedUserAccount);
+        } catch (RuntimeException e) {
+            logger.severe("Failed to update account: " + e.getMessage());
+            uiControllerHelper.showError("Save Failed", "Could not update the account in the wallet file.");
+            return;
+        }
 
+        PassWalletApplicationContext.getInstance().clearCurrentUserAccountAttribute();
         uiControllerHelper.launchManageWalletUIController(ap);
     }
 
     @FXML
     private void onCancel(ActionEvent event) {
+        PassWalletApplicationContext.getInstance().clearCurrentUserAccountAttribute();
         uiControllerHelper.launchManageWalletUIController(ap);
     }
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         UserAccount selectedUserAccount = PassWalletApplicationContext.getInstance().getCurrentUserAccountAttribute();
+        if (selectedUserAccount == null) {
+            logger.warning("EditUserAccountUIController initialized without a selected account");
+            return;
+        }
         password.setText(selectedUserAccount.getPassword());
         nickName.setText(selectedUserAccount.getNickName());
         name.setText(selectedUserAccount.getName());
@@ -92,7 +111,10 @@ public class EditUserAccountUIController implements Initializable {
         userAccount.setNickName(nickName.getText());
         userAccount.setSiteURL(site.getText());
         userAccount.setName(name.getText());
-        userAccount.setId(PassWalletApplicationContext.getInstance().getCurrentUserAccountAttribute().getId());
+        UserAccount existing = PassWalletApplicationContext.getInstance().getCurrentUserAccountAttribute();
+        if (existing != null) {
+            userAccount.setId(existing.getId());
+        }
         return userAccount;
     }
 }

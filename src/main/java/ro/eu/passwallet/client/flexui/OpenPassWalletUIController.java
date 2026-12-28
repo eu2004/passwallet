@@ -11,13 +11,21 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import ro.eu.passwallet.client.ClientUIException;
+import ro.eu.passwallet.model.UserAccount;
+import ro.eu.passwallet.model.dao.UserAccountXMLDAO;
+import ro.eu.passwallet.service.LoggerService;
+import ro.eu.passwallet.service.UserAccountService;
+import ro.eu.passwallet.service.xml.XMLFileService;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
+import java.util.logging.Logger;
 
 public class OpenPassWalletUIController implements Initializable {
+    private static final Logger logger = LoggerService.getInstance().getLogger();
+
     @FXML
     private AnchorPane ap;
 
@@ -45,12 +53,36 @@ public class OpenPassWalletUIController implements Initializable {
 
     @FXML
     private void openWalletOnAction(ActionEvent event) {
-        if (fileChooseLabel.getText() != null && fileChooseLabel.getText().length() > 0 && passwordId.getText() != null && passwordId.getText().length() > 0) {
-            PassWalletApplicationContext.getInstance().setProperty("password", passwordId.getText());
-            PassWalletApplicationContext.getInstance().setProperty("wallet_file", fileChooseLabel.getText());
-            uiControllerHelper.setPreference("wallet_file", PassWalletApplicationContext.getInstance().getProperty("wallet_file"));
-            uiControllerHelper.launchManageWalletUIController(ap);
+        String walletPath = fileChooseLabel.getText();
+        String password = passwordId.getText();
+
+        if (walletPath == null || walletPath.isBlank()) {
+            uiControllerHelper.showWarning("Validation Error", "Please select a wallet file.");
+            return;
         }
+        if (!new File(walletPath).isFile()) {
+            uiControllerHelper.showError("File Not Found", "The selected wallet file does not exist:\n" + walletPath);
+            return;
+        }
+        if (password == null || password.isEmpty()) {
+            uiControllerHelper.showWarning("Validation Error", "Please enter the wallet password.");
+            return;
+        }
+
+        try {
+            UserAccountService userAccountService = new UserAccountService(
+                    new UserAccountXMLDAO(new XMLFileService<>(password, walletPath, UserAccount.class), LoggerService.getInstance()));
+            userAccountService.search("");
+        } catch (RuntimeException e) {
+            logger.warning("Failed to open wallet file " + walletPath + ": " + e.getMessage());
+            uiControllerHelper.showError("Open Wallet Failed", "Could not open the wallet. Verify the password and that the file is a valid encrypted wallet.");
+            return;
+        }
+
+        PassWalletApplicationContext.getInstance().setProperty("password", password);
+        PassWalletApplicationContext.getInstance().setProperty("wallet_file", walletPath);
+        uiControllerHelper.setPreference("wallet_file", walletPath);
+        uiControllerHelper.launchManageWalletUIController(ap);
     }
 
     @FXML

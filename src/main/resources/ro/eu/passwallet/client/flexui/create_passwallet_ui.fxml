@@ -9,8 +9,10 @@
   <children>
     <GridPane alignment="CENTER" prefHeight="600.0" prefWidth="800.0" AnchorPane.bottomAnchor="5.0" AnchorPane.leftAnchor="5.0" AnchorPane.rightAnchor="5.0" AnchorPane.topAnchor="5.0">
       <children>
-        <Label alignment="CENTER" contentDisplay="CENTER" text="Password" textAlignment="CENTER" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-        <PasswordField id="passwordId" fx:id="passwordId" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+        <Label alignment="CENTER" contentDisplay="CENTER" text="Password" textAlignment="CENTER" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+        <PasswordField id="passwordId" fx:id="passwordId" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+        <Label alignment="CENTER" contentDisplay="CENTER" text="Confirm Password" textAlignment="CENTER" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+        <PasswordField id="confirmPasswordId" fx:id="confirmPasswordId" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
           <Label text="Create Wallet">
             <font>
               <Font name="System Bold" size="20.0" />
@@ -38,7 +40,8 @@
                       <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                     </rowConstraints>
                      <children>
-                        <Button mnemonicParsing="false" onAction="#fileSaveButtonOnAction" text="Save" GridPane.rowIndex="1" />
+                        <Button mnemonicParsing="false" onAction="#fileSaveButtonOnAction" text="Save" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                        <Button mnemonicParsing="false" onAction="#onCancel" text="Cancel" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                      </children>
                   </GridPane>
                </children>
@@ -50,9 +53,9 @@
       </columnConstraints>
       <rowConstraints>
         <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-            <RowConstraints maxHeight="129.0" minHeight="0.0" prefHeight="0.0" vgrow="SOMETIMES" />
-            <RowConstraints maxHeight="165.0" minHeight="36.0" prefHeight="165.0" />
-            <RowConstraints />
+        <RowConstraints minHeight="30.0" prefHeight="45.0" vgrow="SOMETIMES" />
+        <RowConstraints minHeight="30.0" prefHeight="45.0" vgrow="SOMETIMES" />
+        <RowConstraints minHeight="40.0" prefHeight="80.0" vgrow="SOMETIMES" />
       </rowConstraints>
     </GridPane>
   </children>

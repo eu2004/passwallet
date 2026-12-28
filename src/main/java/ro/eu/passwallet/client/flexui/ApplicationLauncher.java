@@ -5,10 +5,14 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.stage.Stage;
+import ro.eu.passwallet.service.LoggerService;
+
+import java.util.logging.Logger;
 
 public class ApplicationLauncher extends Application {
+    private static final Logger logger = LoggerService.getInstance().getLogger();
+
     @Override
     public void start(Stage primaryStage) throws Exception{
         Parent root = FXMLLoader.load(getClass().getResource("open_passwallet_ui.fxml"));
@@ -28,9 +32,7 @@ public class ApplicationLauncher extends Application {
 
     private static void clearClipboardHook() {
         final Clipboard clipboard = Clipboard.getSystemClipboard();
-        final ClipboardContent content = new ClipboardContent();
-        content.putString(" ");
-        clipboard.setContent(content);
-        System.out.println("Clipboard cleared");
+        clipboard.clear();
+        logger.info("Clipboard cleared");
     }
 }
